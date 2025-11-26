@@ -335,5 +335,10 @@ with gr.Blocks(title="AI Career Coach", css=custom_css, theme=gr.themes.Soft()) 
     )
 
 
-# Launch Gradio (disable API docs to avoid Gradio bug)
-app.launch(show_api=False)
+# Launch Gradio with Docker-friendly settings
+app.launch(
+    server_name="0.0.0.0",
+    server_port=7860,
+    show_api=False,
+    show_error=True
+)

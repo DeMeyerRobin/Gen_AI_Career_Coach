@@ -1,0 +1,91 @@
+services:
+  # Ollama service - MUST start first
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-service
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    restart: unless-stopped
+    networks:
+      - career-coach-network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # Uncomment if you have GPU support
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Initialize Ollama with required model
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - career-coach-network
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        echo "Pulling mistral model..."
+        ollama pull mistral
+        echo "Model ready!"
+    restart: "no"
+
+  # AI Career Coach Application
+  ai-career-coach:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-career-coach
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    ports:
+      - "7860:7860"
+    volumes:
+      # Persist ChromaDB data
+      - ./Data/chromadb:/app/Data/chromadb
+      # Persist temp files
+      - ./temp:/app/temp
+      # Mount data directory for resume PDFs (read-only)
+      - ./Data:/app/Data:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - GRADIO_SERVER_PORT=7860
+      - OLLAMA_HOST=http://ollama:11434
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - career-coach-network
+
+networks:
+  career-coach-network:
+    driver: bridge
+
+volumes:
+  ollama-data:
+    driver: local

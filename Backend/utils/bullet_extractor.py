@@ -1,4 +1,8 @@
 import ollama
+import os
+
+# Configure Ollama client with host from environment variable
+client = ollama.Client(host=os.getenv('OLLAMA_HOST', 'http://localhost:11434'))
 
 def extract_bullets_with_ollama(raw_text):
     prompt = f"""
@@ -29,7 +33,7 @@ def extract_bullets_with_ollama(raw_text):
     {raw_text}
     """
 
-    response = ollama.generate(
+    response = client.generate(
         model="mistral",   # or "llama3.1"
         prompt=prompt
     )

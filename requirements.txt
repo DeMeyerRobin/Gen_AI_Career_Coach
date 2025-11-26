@@ -1,5 +1,5 @@
 # UI
-gradio==4.31.4
+gradio==4.44.0
 
 # Embeddings + ML
 sentence-transformers==2.2.2
