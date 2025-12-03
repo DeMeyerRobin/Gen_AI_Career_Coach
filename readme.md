@@ -52,11 +52,6 @@ python Rag\quickstart.py
 ```
 
 This will:
-- ✅ Install all dependencies
-- ✅ Initialize ChromaDB
-- ✅ Extract text from 1000+ resume PDFs
-- ✅ Generate embeddings and store in database
-- ✅ Verify the setup
 
 ### 3. Manual Setup (Step-by-step)
 
@@ -70,6 +65,32 @@ python Rag\extract_resumes.py
 # Ingest documents into ChromaDB
 python Rag\chroma_ingestion.py
 ```
+
+## 🐳 Dockerized Setup
+
+> **Prerequisites:**
+> - Docker Desktop 4.27+ with Docker Compose v2
+> - `Data/` directory initialized (run `python Rag/quickstart.py` once on the host or inside the container via `docker compose run --rm app python Rag/quickstart.py`)
+
+```powershell
+# Build images and start the full stack (Gradio app + Ollama)
+docker compose up --build
+
+# Optional: run ingestion/maintenance tasks inside the container
+docker compose run --rm app python Rag\quickstart.py
+```
+
+What this does:
+
+- Spins up the main application container exposing Gradio on `http://localhost:7860`
+- Starts an `ollama/ollama` container, automatically pulls the **mistral:7b-instruct-q4_K_M** model (fits in ~4 GiB RAM), and shares the model cache via a named volume
+- Mounts your local `Data/` folder into the container so the ChromaDB index and CSV assets stay persistent between runs
+
+Environment knobs:
+
+- `PORT` – externalize the Gradio port (default `7860`)
+- `GRADIO_SERVER_NAME` – change the bind address (defaults to `0.0.0.0` inside Docker)
+- `OLLAMA_MODEL` – override the Ollama model without code changes (default `mistral:7b-instruct-q4_K_M`)
 
 ## 💾 Vector Database: ChromaDB
 

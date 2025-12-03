@@ -1,4 +1,9 @@
+import os
+
 import ollama
+
+
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "mistral")
 
 def extract_bullets_with_ollama(raw_text):
     prompt = f"""
@@ -30,8 +35,8 @@ def extract_bullets_with_ollama(raw_text):
     """
 
     response = ollama.generate(
-        model="mistral",   # or "llama3.1"
-        prompt=prompt
+      model=OLLAMA_MODEL,
+      prompt=prompt
     )
 
     return response["response"]

@@ -1,6 +1,9 @@
-import gradio as gr
 import os
-import sys, os
+import sys
+
+import gradio as gr
+from gradio_client import utils as gradio_client_utils
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 
@@ -13,6 +16,21 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 # Initialize RAG matcher (lazy loading)
 _matcher = None
+DEFAULT_PORT = int(os.getenv("PORT", "7860"))
+DEFAULT_SERVER_NAME = os.getenv("GRADIO_SERVER_NAME", "0.0.0.0")
+
+
+_original_json_schema_to_python_type = gradio_client_utils._json_schema_to_python_type
+
+
+def _safe_json_schema_to_python_type(schema, defs=None):
+    """Avoid Gradio bug when schema is a bare boolean."""
+    if isinstance(schema, bool):
+        return "bool" if schema else "null"
+    return _original_json_schema_to_python_type(schema, defs)
+
+
+gradio_client_utils._json_schema_to_python_type = _safe_json_schema_to_python_type
 
 def get_matcher():
     """Lazy load the matcher to avoid startup delays."""
@@ -335,5 +353,10 @@ with gr.Blocks(title="AI Career Coach", css=custom_css, theme=gr.themes.Soft()) 
     )
 
 
-# Launch Gradio (disable API docs to avoid Gradio bug)
-app.launch(show_api=False)
+if __name__ == "__main__":
+    # Launch Gradio (disable API docs to avoid Gradio bug)
+    app.launch(
+        server_name=DEFAULT_SERVER_NAME,
+        server_port=DEFAULT_PORT,
+        show_api=False
+    )
